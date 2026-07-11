@@ -106,3 +106,7 @@ ruff check .           # Verificar estilo del codigo
 pnpm dev               # Iniciar servidor de desarrollo
 pnpm build             # Build para produccion
 ```
+
+## Aviso
+
+Este proyecto fue desarrollado con ayuda de [opencode](https://opencode.ai) con propositos educativos para aprender a utilizar herramientas de IA en el desarrollo de software.
