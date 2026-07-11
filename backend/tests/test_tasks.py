@@ -64,14 +64,37 @@ class TestCreateTask:
     def test_rejects_empty_title(self, client):
         res = client.post("/tasks", json={"title": ""})
         assert res.status_code == 400
+        data = res.get_json()
+        assert data["error"] == "Title is required"
+        assert data["code"] == 400
+
+    def test_rejects_whitespace_title(self, client):
+        res = client.post("/tasks", json={"title": "   "})
+        assert res.status_code == 400
+        data = res.get_json()
+        assert data["error"] == "Title is required"
+        assert data["code"] == 400
 
     def test_rejects_missing_title(self, client):
         res = client.post("/tasks", json={"description": "no title"})
         assert res.status_code == 400
+        data = res.get_json()
+        assert data["error"] == "Title is required"
+        assert data["code"] == 400
 
     def test_rejects_invalid_json(self, client):
         res = client.post("/tasks", data="not json", content_type="text/plain")
         assert res.status_code == 400
+        data = res.get_json()
+        assert data["error"] == "Invalid JSON"
+        assert data["code"] == 400
+
+    def test_rejects_empty_json_object(self, client):
+        res = client.post("/tasks", json={})
+        assert res.status_code == 400
+        data = res.get_json()
+        assert data["error"] == "Title is required"
+        assert data["code"] == 400
 
 
 class TestUpdateTask:
@@ -86,6 +109,19 @@ class TestUpdateTask:
         res = client.put("/tasks/1", json={"completed": True})
         assert res.status_code == 200
         assert res.get_json()["completed"] == 1
+
+    def test_updates_completed_with_string(self, client):
+        client.post("/tasks", json={"title": "Task"})
+        res = client.put("/tasks/1", json={"completed": "true"})
+        assert res.status_code == 200
+        assert res.get_json()["completed"] == 1
+
+    def test_rejects_invalid_completed(self, client):
+        client.post("/tasks", json={"title": "Task"})
+        res = client.put("/tasks/1", json={"completed": "maybe"})
+        assert res.status_code == 400
+        data = res.get_json()
+        assert data["code"] == 400
 
     def test_returns_404_when_not_found(self, client):
         res = client.put("/tasks/999", json={"title": "X"})
