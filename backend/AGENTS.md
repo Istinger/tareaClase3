@@ -14,7 +14,7 @@ pip install -r requirements.txt
 Si `python3 -m venv` falla (falta `ensurepip`):
 
 ```bash
-sudo apt install python3.14-venv
+sudo apt install python3-venv
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt

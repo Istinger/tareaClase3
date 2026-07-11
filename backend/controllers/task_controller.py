@@ -10,17 +10,17 @@ def get_task(task_id):
 
 
 def create_task(title, description=""):
-    if not title or not title.strip():
+    if not title or not str(title).strip():
         return None, "Title is required"
-    created = task.create(title.strip(), description.strip())
+    desc = "" if description is None else str(description)
+    created = task.create(str(title).strip(), desc.strip())
     return created, None
 
 
 def update_task(task_id, title=None, description=None, completed=None):
-    existing = task.find_by_id(task_id)
-    if existing is None:
-        return None, "Task not found"
     updated = task.update(task_id, title, description, completed)
+    if updated is None:
+        return None, "Task not found"
     return updated, None
 
 

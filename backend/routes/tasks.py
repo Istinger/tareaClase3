@@ -63,7 +63,7 @@ def get_task(task_id):
 })
 def create_task():
     data = request.get_json(silent=True)
-    if not data:
+    if data is None:
         return jsonify({"error": "Invalid JSON", "code": 400}), 400
     title = data.get("title")
     description = data.get("description", "")
@@ -103,7 +103,7 @@ def create_task():
 })
 def update_task(task_id):
     data = request.get_json(silent=True)
-    if not data:
+    if data is None:
         return jsonify({"error": "Invalid JSON", "code": 400}), 400
     title = data.get("title")
     description = data.get("description")
