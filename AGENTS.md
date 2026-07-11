@@ -13,18 +13,9 @@ Web TODO: backend Flask + SQLite, frontend Astro + React + TypeScript.
 
 - **CamelCase** para nombres en ambos proyectos
 - Principios **SOLID** en backend
-- Propiedades **ACID** en SQLite
 - Cada endpoint debe tener test de integración
 - Manejo explícito de errores en todas las capas
 - No subir archivos `.env*` al repositorio
-
-## Comandos raíz
-
-(según se definan — scripts npm en raíz o Makefile)
-
-- `[comando dev]` — arranca backend y frontend simultáneamente
-- `[comando test]` — ejecuta todos los tests
-- `[comando lint]` — revisa estilo en ambos proyectos
 
 ## Flujo de trabajo
 
@@ -38,3 +29,9 @@ Web TODO: backend Flask + SQLite, frontend Astro + React + TypeScript.
 - No usar `any` en TypeScript sin justificarlo.
 - No subir `.env*` ni secretos al repo.
 - No modificar archivos fuera del alcance de la tarea acordada.
+
+## Estado actual
+
+- **Rama `backend`:** API de tareas implementada con CRUD completo.
+- **Rama `main`:** sin código aún, solo AGENTS.md.
+- **Frontend:** pendiente.

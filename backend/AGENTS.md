@@ -2,23 +2,35 @@
 
 Python, Flask, sqlite3, flasgger (Swagger).
 
+## Setup
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Si `python3 -m venv` falla (falta `ensurepip`):
+
+```bash
+sudo apt install python3.14-venv
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
 ## Comandos
 
 - `flask run` — arranca servidor Flask en localhost:5000
 - `pytest` — ejecuta los tests
 - `ruff check .` — revisa estilo del código
 
-## Estructura esperada
+## Swagger
 
-- `app.py` — entrypoint y creación de la app Flask
-- `models/` — lógica de base de datos (sqlite3 directo, sin ORM)
-- `routes/` — blueprints de Flask, cada recurso su propio archivo
-- `controllers/` — lógica de negocio desacoplada de HTTP
-- `middleware/` — manejo de errores, autenticación, etc.
-- `tests/` — tests de integración, un archivo por módulo
-- `requirements.txt` — dependencias del proyecto
+Al ejecutar `flask run`, la documentación está en `http://localhost:5000/apidocs`
 
-## Convenciones específicas
+## Convenciones
 
 - Cada ruta debe tener su test correspondiente en `tests/`
 - Documentar cada endpoint con decorador `@swag_from` de flasgger
