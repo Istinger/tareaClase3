@@ -38,6 +38,13 @@ Si el backend corre en otra URL, crea `frontend/.env`:
 VITE_API_URL=http://localhost:5000
 ```
 
+Usuario demo para iniciar sesión:
+
+```text
+Usuario: admin
+Contraseña: todo123
+```
+
 ### Build del frontend
 
 ```bash
@@ -53,6 +60,7 @@ pnpm build
 - Subtareas con progreso calculado automáticamente.
 - Búsqueda, filtros y ordenamiento.
 - Integración con el backend Flask mediante `/tasks`.
+- Login/logout contra el backend mediante `/auth/login`, `/auth/me` y `/auth/logout`.
 - Fallback temporal con `localStorage` si el backend no está levantado.
 - Estado inicial vacío para que el usuario cree sus propias tareas.
 

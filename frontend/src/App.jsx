@@ -15,6 +15,11 @@ import { Button } from './components/ui/Button.jsx';
 import { useLocalStorage } from './hooks/useLocalStorage.js';
 import { initialTasks } from './data/initialTasks.js';
 import {
+  getCurrentUser,
+  login as loginUser,
+  logout as logoutUser
+} from './services/authApi.js';
+import {
   createTask as createRemoteTask,
   deleteTask as deleteRemoteTask,
   fetchTasks,
@@ -61,7 +66,11 @@ const secondaryViews = {
 
 export function App() {
   const [tasks, setTasks] = useLocalStorage('task-list-items-v2', initialTasks);
+  const [authToken, setAuthToken] = useLocalStorage('todo-auth-token', '');
+  const [authUser, setAuthUser] = useLocalStorage('todo-auth-user', null);
   const apiOnlineRef = useRef(false);
+  const [loginForm, setLoginForm] = useState({ username: 'admin', password: 'todo123' });
+  const [authError, setAuthError] = useState('');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(defaultFilters);
   const [activeView, setActiveView] = useState('overview');
@@ -89,15 +98,23 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    fetchTasks()
+    if (!authToken) return;
+
+    getCurrentUser(authToken)
+      .then(({ user }) => {
+        setAuthUser(user);
+        return fetchTasks(authToken);
+      })
       .then((remoteTasks) => {
         apiOnlineRef.current = true;
         setTasks(remoteTasks);
       })
       .catch(() => {
         apiOnlineRef.current = false;
+        setAuthToken('');
+        setAuthUser(null);
       });
-  }, [setTasks]);
+  }, [authToken, setAuthToken, setAuthUser, setTasks]);
 
   const normalizedTasks = useMemo(
     () => tasks.map((task) => ({ ...task, status: deriveStatus(task) })),
@@ -235,7 +252,7 @@ export function App() {
           status,
           completedAt: status === 'completed' ? updated.completedAt || new Date().toISOString().slice(0, 10) : null
         };
-        updateRemoteTask(nextTask)
+        updateRemoteTask(nextTask, authToken)
           .then((savedTask) => {
             apiOnlineRef.current = true;
             setTasks((latest) => latest.map((item) => (item.id === savedTask.id ? savedTask : item)));
@@ -258,7 +275,7 @@ export function App() {
       completedAt: null
     };
     try {
-      const savedTask = await createRemoteTask(task);
+      const savedTask = await createRemoteTask(task, authToken);
       apiOnlineRef.current = true;
       setTasks((current) => [savedTask, ...current]);
     } catch {
@@ -274,7 +291,7 @@ export function App() {
     const task = tasks.find((item) => item.id === taskId);
     if (!window.confirm(`¿Eliminar "${task.title}"?`)) return;
     try {
-      await deleteRemoteTask(taskId);
+      await deleteRemoteTask(taskId, authToken);
       apiOnlineRef.current = true;
     } catch {
       apiOnlineRef.current = false;
@@ -298,6 +315,10 @@ export function App() {
   }
 
   function handleNavigate(view) {
+    if (view === 'logout') {
+      performLogout();
+      return;
+    }
     setActiveView(view);
     if (view !== 'projects') setSelectedProject('');
     setFiltersOpen(false);
@@ -314,6 +335,36 @@ export function App() {
     setFilters({ ...defaultFilters, ...nextFilters });
     setSelectedProject('');
     setActiveView('tasks');
+  }
+
+  async function performLogin(event) {
+    event.preventDefault();
+    setAuthError('');
+    try {
+      const session = await loginUser(loginForm.username, loginForm.password);
+      setAuthToken(session.token);
+      setAuthUser(session.user);
+      const remoteTasks = await fetchTasks(session.token);
+      setTasks(remoteTasks);
+      setActiveView('overview');
+      setAnnouncement(`Sesión iniciada como ${session.user.displayName}.`);
+    } catch (error) {
+      setAuthError(error.message || 'No se pudo iniciar sesión.');
+    }
+  }
+
+  async function performLogout() {
+    if (authToken) {
+      try {
+        await logoutUser(authToken);
+      } catch {
+        // If the backend is unavailable, still clear the local session.
+      }
+    }
+    setAuthToken('');
+    setAuthUser(null);
+    setActiveView('logout');
+    setAnnouncement('Sesión cerrada.');
   }
 
   return (
@@ -342,7 +393,8 @@ export function App() {
           }}
         />
 
-        {showTaskWorkspace ? (
+        {authUser ? (
+          showTaskWorkspace ? (
           <>
             {activeView === 'overview' ? (
               <section className="summary-grid" aria-label="Resumen de tareas">
@@ -719,7 +771,7 @@ export function App() {
               </label>
             </div>
           </section>
-        ) : (
+          ) : (
           <section className="view-placeholder" aria-labelledby="view-title">
             <ClipboardList size={38} />
             <h2 id="view-title">{secondaryViews[activeView].title}</h2>
@@ -728,10 +780,39 @@ export function App() {
               <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
             ) : null}
           </section>
+          )
+        ) : (
+          <section className="login-panel" aria-labelledby="login-title">
+            <ClipboardList size={42} />
+            <h2 id="login-title">Iniciar sesión</h2>
+            <p>Usa tu cuenta del backend para gestionar tus tareas.</p>
+            <form onSubmit={performLogin}>
+              <label>
+                Usuario
+                <input
+                  value={loginForm.username}
+                  onChange={(event) => setLoginForm((current) => ({ ...current, username: event.target.value }))}
+                  autoComplete="username"
+                />
+              </label>
+              <label>
+                Contraseña
+                <input
+                  type="password"
+                  value={loginForm.password}
+                  onChange={(event) => setLoginForm((current) => ({ ...current, password: event.target.value }))}
+                  autoComplete="current-password"
+                />
+              </label>
+              <p className="login-hint">Demo: admin / todo123</p>
+              <p className="form-error" aria-live="polite">{authError}</p>
+              <Button type="submit">Entrar</Button>
+            </form>
+          </section>
         )}
       </main>
 
-      {showTaskWorkspace ? (
+      {authUser && showTaskWorkspace ? (
         <Button className="mobile-action" onClick={() => setModalOpen(true)}>
           <Plus size={22} /> Agregar tarea
         </Button>
@@ -739,7 +820,7 @@ export function App() {
 
       <p className="sr-only" aria-live="polite">{announcement}</p>
 
-      {modalOpen ? (
+      {authUser && modalOpen ? (
         <Modal title="Nueva tarea" onClose={() => setModalOpen(false)}>
           <TaskForm
             defaultCategory={activeView === 'projects' && selectedProject ? selectedProject : settings.defaultCategory}
