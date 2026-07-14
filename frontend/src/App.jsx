@@ -282,10 +282,18 @@ export function App() {
       <main className="main-content">
         <Header
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={(value) => {
+            setQuery(value);
+            setSelectedProject('');
+            setActiveView('tasks');
+          }}
           onCreate={() => setModalOpen(true)}
           onOpenMenu={() => setSidebarOpen(true)}
-          onToggleFilters={() => setFiltersOpen((open) => !open)}
+          onToggleFilters={() => {
+            setSelectedProject('');
+            setActiveView('tasks');
+            setFiltersOpen((open) => !open);
+          }}
         />
 
         {showTaskWorkspace ? (
