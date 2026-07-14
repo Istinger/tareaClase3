@@ -33,7 +33,7 @@ export function Sidebar({ open, activeView, onNavigate, onClose, onCreate }) {
             <span>
               <Check size={30} strokeWidth={3} />
             </span>
-            <strong>Task List</strong>
+            <strong>Todo</strong>
           </div>
           <IconButton label="Cerrar menú" className="sidebar__close" onClick={onClose}>
             <X size={20} />

@@ -9,14 +9,14 @@ export function Header({ query, onQueryChange, onCreate, onOpenMenu, onToggleFil
         <IconButton label="Abrir menú" onClick={onOpenMenu}>
           <Menu size={26} />
         </IconButton>
-        <strong>Task List</strong>
+        <strong>Todo</strong>
         <IconButton label="Notificaciones">
           <Bell size={24} />
           <span className="notification-dot">2</span>
         </IconButton>
       </div>
       <div className="header-copy">
-        <h1>Task List</h1>
+        <h1>Todo</h1>
         <p>Organiza tu trabajo y controla el progreso en un solo lugar.</p>
       </div>
       <div className="header-actions">

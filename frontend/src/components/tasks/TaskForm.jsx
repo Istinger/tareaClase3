@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '../ui/Button.jsx';
 
-export function TaskForm({ onSubmit, onCancel }) {
+export function TaskForm({ defaultCategory = 'Diseño', onSubmit, onCancel }) {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    category: 'Diseño',
+    category: defaultCategory,
     dueDate: '',
     dueTime: '',
     priority: 'medium',

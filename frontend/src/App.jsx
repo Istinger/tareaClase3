@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardList, ListChecks, Plus } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ClipboardList, Inbox, ListChecks, Plus, Settings } from 'lucide-react';
 import { Header } from './components/layout/Header.jsx';
 import { Sidebar } from './components/layout/Sidebar.jsx';
 import { SummaryCard } from './components/dashboard/SummaryCard.jsx';
@@ -58,6 +58,12 @@ export function App() {
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(defaultFilters);
   const [activeView, setActiveView] = useState('overview');
+  const [selectedProject, setSelectedProject] = useState('');
+  const [settings, setSettings] = useLocalStorage('task-list-settings', {
+    density: 'comfortable',
+    showCompleted: true,
+    defaultCategory: 'Diseño'
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -135,6 +141,51 @@ export function App() {
     [normalizedTasks]
   );
 
+  const datedTasks = useMemo(
+    () =>
+      normalizedTasks
+        .filter((task) => task.dueDate)
+        .sort((a, b) => `${a.dueDate}${a.dueTime || ''}`.localeCompare(`${b.dueDate}${b.dueTime || ''}`)),
+    [normalizedTasks]
+  );
+
+  const inboxTasks = useMemo(
+    () =>
+      normalizedTasks
+        .filter((task) => task.status !== 'completed')
+        .sort((a, b) => {
+          const priorityDiff = priorityWeight[b.priority] - priorityWeight[a.priority];
+          if (priorityDiff) return priorityDiff;
+          return (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31');
+        }),
+    [normalizedTasks]
+  );
+
+  const projectGroups = useMemo(() => {
+    const groups = normalizedTasks.reduce((acc, task) => {
+      const category = task.category || 'General';
+      if (!acc[category]) acc[category] = [];
+      acc[category].push(task);
+      return acc;
+    }, {});
+
+    return Object.entries(groups)
+      .map(([category, projectTasks]) => ({
+        category,
+        tasks: projectTasks,
+        progress: projectTasks.length
+          ? Math.round(projectTasks.reduce((sum, task) => sum + calculateProgress(task), 0) / projectTasks.length)
+          : 0,
+        completed: projectTasks.filter((task) => task.status === 'completed').length
+      }))
+      .sort((a, b) => a.category.localeCompare(b.category));
+  }, [normalizedTasks]);
+
+  const selectedProjectTasks = useMemo(
+    () => normalizedTasks.filter((task) => task.category === selectedProject),
+    [normalizedTasks, selectedProject]
+  );
+
   const overallProgress = normalizedTasks.length
     ? Math.round(
         normalizedTasks.reduce((sum, task) => sum + calculateProgress(task), 0) / normalizedTasks.length
@@ -180,7 +231,7 @@ export function App() {
       completedAt: null
     };
     setTasks((current) => [task, ...current]);
-    setActiveView('tasks');
+    setActiveView((current) => (current === 'projects' ? 'projects' : 'tasks'));
     setModalOpen(false);
     setAnnouncement(`Tarea ${task.title} creada.`);
   }
@@ -208,12 +259,13 @@ export function App() {
 
   function handleNavigate(view) {
     setActiveView(view);
+    if (view !== 'projects') setSelectedProject('');
     setFiltersOpen(false);
     setAnnouncement(`Vista ${view} seleccionada.`);
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell app-shell--${settings.density}`}>
       <Sidebar
         open={sidebarOpen}
         activeView={activeView}
@@ -361,17 +413,247 @@ export function App() {
                 <aside className="side-panels" aria-label="Información secundaria">
                   <ProgressOverview counts={counts} total={normalizedTasks.length} />
                   <UpcomingTasks tasks={upcomingTasks} />
-                  <RecentlyCompleted tasks={completedTasks} />
+                  <RecentlyCompleted tasks={settings.showCompleted ? completedTasks : []} />
                 </aside>
               ) : null}
             </div>
           </>
+        ) : activeView === 'projects' ? (
+          <section className="projects-view" aria-labelledby="projects-title">
+            <div className="section-header">
+              <div>
+                <h2 id="projects-title">{selectedProject || 'Proyectos'}</h2>
+                <p>
+                  {selectedProject
+                    ? 'Tareas de este proyecto.'
+                    : 'Las categorías de tus tareas se convierten en proyectos.'}
+                </p>
+              </div>
+              <div className="project-actions">
+                {selectedProject ? (
+                  <Button variant="secondary" onClick={() => setSelectedProject('')}>Volver</Button>
+                ) : null}
+                <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
+              </div>
+            </div>
+            {selectedProject ? (
+              <div className="task-list">
+                {selectedProjectTasks.map((task) => (
+                  <TaskGroupCard
+                    key={task.id}
+                    task={task}
+                    onToggleExpanded={() =>
+                      updateTask(task.id, (current) => ({ ...current, expanded: !current.expanded }))
+                    }
+                    onDelete={() => deleteTask(task.id)}
+                    onToggleComplete={() =>
+                      updateTask(task.id, (current) => {
+                        const completed = current.status !== 'completed';
+
+                        return {
+                          ...current,
+                          status: completed ? 'completed' : 'todo',
+                          subtasks: current.subtasks.map((subtask) => ({
+                            ...subtask,
+                            completed
+                          }))
+                        };
+                      })
+                    }
+                    onToggleSubtask={(subtaskId) =>
+                      updateTask(task.id, (current) => ({
+                        ...current,
+                        subtasks: current.subtasks.map((subtask) =>
+                          subtask.id === subtaskId ? { ...subtask, completed: !subtask.completed } : subtask
+                        )
+                      }))
+                    }
+                    onRenameSubtask={(subtaskId, title) =>
+                      updateTask(task.id, (current) => ({
+                        ...current,
+                        subtasks: current.subtasks.map((subtask) =>
+                          subtask.id === subtaskId ? { ...subtask, title } : subtask
+                        )
+                      }))
+                    }
+                    onDeleteSubtask={(subtaskId) =>
+                      updateTask(task.id, (current) => ({
+                        ...current,
+                        subtasks: current.subtasks.filter((subtask) => subtask.id !== subtaskId)
+                      }))
+                    }
+                    onAddSubtask={(title) =>
+                      updateTask(task.id, (current) => ({
+                        ...current,
+                        subtasks: [
+                          ...current.subtasks,
+                          { id: `sub-${Date.now()}`, title, completed: false }
+                        ]
+                      }))
+                    }
+                  />
+                ))}
+              </div>
+            ) : projectGroups.length ? (
+              <div className="project-grid">
+                {projectGroups.map((project) => (
+                  <article className="project-card" key={project.category}>
+                    <div>
+                      <span className={`tag tag--${project.category.toLowerCase()}`}>{project.category}</span>
+                      <h3>{project.category}</h3>
+                    </div>
+                    <strong>{project.progress}%</strong>
+                    <p>
+                      {project.completed} de {project.tasks.length} tareas completadas
+                    </p>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => setSelectedProject(project.category)}
+                    >
+                      Ver tareas
+                    </button>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="view-placeholder" aria-label="Sin proyectos">
+                <ClipboardList size={38} />
+                <h3>Aún no hay proyectos</h3>
+                <p>Crea una tarea y elige una categoría. Esa categoría aparecerá aquí como proyecto.</p>
+                <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
+              </div>
+            )}
+          </section>
+        ) : activeView === 'calendar' ? (
+          <section className="utility-view" aria-labelledby="calendar-title">
+            <div className="section-header">
+              <div>
+                <h2 id="calendar-title">Calendario</h2>
+                <p>Tareas ordenadas por fecha límite.</p>
+              </div>
+              <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
+            </div>
+            {datedTasks.length ? (
+              <div className="utility-list">
+                {datedTasks.map((task) => (
+                  <article className="utility-item" key={task.id}>
+                    <CalendarDays size={24} />
+                    <div>
+                      <h3>{task.title}</h3>
+                      <p>{task.dueDate} {task.dueTime || ''}</p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setFilters((current) => ({ ...current, date: task.dueDate, status: 'all' }));
+                        setActiveView('tasks');
+                      }}
+                    >
+                      Ver
+                    </Button>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="view-placeholder" aria-label="Sin eventos">
+                <CalendarDays size={38} />
+                <h3>No hay fechas en calendario</h3>
+                <p>Agrega una fecha límite al crear tareas para verlas aquí.</p>
+                <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
+              </div>
+            )}
+          </section>
+        ) : activeView === 'inbox' ? (
+          <section className="utility-view" aria-labelledby="inbox-title">
+            <div className="section-header">
+              <div>
+                <h2 id="inbox-title">Bandeja</h2>
+                <p>Tareas pendientes ordenadas por prioridad y fecha.</p>
+              </div>
+              <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
+            </div>
+            {inboxTasks.length ? (
+              <div className="utility-list">
+                {inboxTasks.map((task) => (
+                  <article className="utility-item" key={task.id}>
+                    <Inbox size={24} />
+                    <div>
+                      <h3>{task.title}</h3>
+                      <p>{task.category} · {task.priority === 'high' ? 'Alta' : task.priority === 'medium' ? 'Media' : 'Baja'}</p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        updateTask(task.id, (current) => ({
+                          ...current,
+                          status: 'completed',
+                          subtasks: current.subtasks.map((subtask) => ({ ...subtask, completed: true }))
+                        }))
+                      }
+                    >
+                      Completar
+                    </Button>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="view-placeholder" aria-label="Bandeja vacía">
+                <Inbox size={38} />
+                <h3>Bandeja vacía</h3>
+                <p>No tienes tareas pendientes por revisar.</p>
+              </div>
+            )}
+          </section>
+        ) : activeView === 'settings' ? (
+          <section className="utility-view" aria-labelledby="settings-title">
+            <div className="section-header">
+              <div>
+                <h2 id="settings-title">Ajustes</h2>
+                <p>Preferencias guardadas en este navegador.</p>
+              </div>
+              <Settings size={26} />
+            </div>
+            <div className="settings-panel">
+              <label>
+                Densidad visual
+                <select
+                  value={settings.density}
+                  onChange={(event) => setSettings((current) => ({ ...current, density: event.target.value }))}
+                >
+                  <option value="comfortable">Cómoda</option>
+                  <option value="compact">Compacta</option>
+                </select>
+              </label>
+              <label>
+                Categoría por defecto
+                <select
+                  value={settings.defaultCategory}
+                  onChange={(event) => setSettings((current) => ({ ...current, defaultCategory: event.target.value }))}
+                >
+                  <option>Diseño</option>
+                  <option>Marketing</option>
+                  <option>Producto</option>
+                  <option>Ventas</option>
+                  <option>Operaciones</option>
+                </select>
+              </label>
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={settings.showCompleted}
+                  onChange={(event) => setSettings((current) => ({ ...current, showCompleted: event.target.checked }))}
+                />
+                Mostrar completadas en resumen
+              </label>
+            </div>
+          </section>
         ) : (
           <section className="view-placeholder" aria-labelledby="view-title">
             <ClipboardList size={38} />
             <h2 id="view-title">{secondaryViews[activeView].title}</h2>
             <p>{secondaryViews[activeView].copy}</p>
-            {activeView === 'projects' || activeView === 'calendar' ? (
+            {activeView === 'calendar' ? (
               <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
             ) : null}
           </section>
@@ -388,7 +670,11 @@ export function App() {
 
       {modalOpen ? (
         <Modal title="Nueva tarea" onClose={() => setModalOpen(false)}>
-          <TaskForm onSubmit={createTask} onCancel={() => setModalOpen(false)} />
+          <TaskForm
+            defaultCategory={activeView === 'projects' && selectedProject ? selectedProject : settings.defaultCategory}
+            onSubmit={createTask}
+            onCancel={() => setModalOpen(false)}
+          />
         </Modal>
       ) : null}
     </div>
