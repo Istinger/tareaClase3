@@ -336,7 +336,7 @@ p {
 }
 
 .summary-card p,
-.summary-card span,
+.summary-card__link,
 .panel small {
   color: var(--text-secondary);
 }
@@ -347,11 +347,25 @@ p {
   font-size: 1.7rem;
 }
 
-.summary-card span {
+.summary-card__link {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   font-size: 0.92rem;
+  text-align: left;
+}
+
+.summary-card__link:not(:disabled) {
+  color: var(--primary-dark);
+  font-weight: 750;
+}
+
+.summary-card__link:disabled {
+  cursor: default;
 }
 
 .content-grid {
@@ -726,6 +740,20 @@ textarea {
 .event-list p,
 .recent-list span {
   font-weight: 720;
+}
+
+.panel-row-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  color: var(--text-primary);
+  background: transparent;
+  font-weight: 720;
+  text-align: left;
+}
+
+.panel-row-button:hover {
+  color: var(--primary-dark);
 }
 
 .recent-list svg {
@@ -1263,7 +1291,7 @@ textarea {
     font-size: 1.1rem;
   }
 
-  .summary-card span {
+  .summary-card__link {
     justify-content: center;
   }
 
@@ -1438,7 +1466,7 @@ textarea {
   }
 
   .summary-card p,
-  .summary-card span {
+  .summary-card__link {
     font-size: 0.82rem;
   }
 

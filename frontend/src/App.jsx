@@ -264,6 +264,12 @@ export function App() {
     setAnnouncement(`Vista ${view} seleccionada.`);
   }
 
+  function openTasksWith(nextFilters = defaultFilters) {
+    setFilters({ ...defaultFilters, ...nextFilters });
+    setSelectedProject('');
+    setActiveView('tasks');
+  }
+
   return (
     <div className={`app-shell app-shell--${settings.density}`}>
       <Sidebar
@@ -292,6 +298,7 @@ export function App() {
                   description="Ver todas"
                   icon={ClipboardList}
                   tone="primary"
+                  onAction={() => openTasksWith()}
                 />
                 <SummaryCard
                   title="En progreso"
@@ -300,6 +307,7 @@ export function App() {
                   icon={ListChecks}
                   progress={overallProgress}
                   tone="secondary"
+                  onAction={() => openTasksWith({ status: 'in-progress' })}
                 />
                 <SummaryCard
                   title="Completadas"
@@ -308,6 +316,7 @@ export function App() {
                   icon={CheckCircle2}
                   progress={counts.completed && normalizedTasks.length ? Math.round((counts.completed / normalizedTasks.length) * 100) : 0}
                   tone="complete"
+                  onAction={() => openTasksWith({ status: 'completed' })}
                 />
               </section>
             ) : null}
@@ -412,8 +421,16 @@ export function App() {
               {activeView === 'overview' ? (
                 <aside className="side-panels" aria-label="Información secundaria">
                   <ProgressOverview counts={counts} total={normalizedTasks.length} />
-                  <UpcomingTasks tasks={upcomingTasks} />
-                  <RecentlyCompleted tasks={settings.showCompleted ? completedTasks : []} />
+                  <UpcomingTasks
+                    tasks={upcomingTasks}
+                    onOpenCalendar={() => setActiveView('calendar')}
+                    onOpenTaskDate={(date) => openTasksWith({ date })}
+                  />
+                  <RecentlyCompleted
+                    tasks={settings.showCompleted ? completedTasks : []}
+                    onViewAll={() => openTasksWith({ status: 'completed' })}
+                    onOpenTask={(task) => openTasksWith({ status: 'completed', category: task.category })}
+                  />
                 </aside>
               ) : null}
             </div>

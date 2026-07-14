@@ -1,12 +1,12 @@
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { formatLocalDate } from '../../utils/tasks.js';
 
-export function RecentlyCompleted({ tasks }) {
+export function RecentlyCompleted({ tasks, onViewAll, onOpenTask }) {
   return (
     <section className="panel" aria-labelledby="recent-title">
       <div className="panel__header">
         <h2 id="recent-title">Completadas recientemente</h2>
-        <button className="text-link">
+        <button className="text-link" type="button" onClick={onViewAll}>
           Ver todas <ArrowRight size={16} />
         </button>
       </div>
@@ -15,7 +15,7 @@ export function RecentlyCompleted({ tasks }) {
           {tasks.slice(0, 3).map((task) => (
             <li key={task.id}>
               <CheckCircle2 size={22} />
-              <button>
+              <button type="button" onClick={() => onOpenTask?.(task)}>
                 <span>{task.title}</span>
                 <small>{formatLocalDate(task.completedAt || task.dueDate)}</small>
               </button>

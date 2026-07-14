@@ -1,7 +1,7 @@
 import { CalendarDays, ArrowRight } from 'lucide-react';
 import { shortDateParts } from '../../utils/tasks.js';
 
-export function UpcomingTasks({ tasks }) {
+export function UpcomingTasks({ tasks, onOpenCalendar, onOpenTaskDate }) {
   return (
     <section className="panel" aria-labelledby="upcoming-title">
       <div className="panel__header">
@@ -19,7 +19,9 @@ export function UpcomingTasks({ tasks }) {
                   <strong>{parts.day}</strong>
                 </time>
                 <div>
-                  <p>{task.title}</p>
+                  <button className="panel-row-button" type="button" onClick={() => onOpenTaskDate?.(task.dueDate)}>
+                    {task.title}
+                  </button>
                   <small>{task.dueTime || 'Sin hora'}</small>
                 </div>
               </li>
@@ -29,7 +31,7 @@ export function UpcomingTasks({ tasks }) {
       ) : (
         <p className="empty-copy">No hay tareas próximas.</p>
       )}
-      <button className="text-link">
+      <button className="text-link" type="button" onClick={onOpenCalendar}>
         Ver calendario <ArrowRight size={16} />
       </button>
     </section>
