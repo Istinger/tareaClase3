@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, ClipboardList, Inbox, ListChecks, Plus, Settings } from 'lucide-react';
 import { Header } from './components/layout/Header.jsx';
 import { Sidebar } from './components/layout/Sidebar.jsx';
@@ -14,6 +14,12 @@ import { Modal } from './components/ui/Modal.jsx';
 import { Button } from './components/ui/Button.jsx';
 import { useLocalStorage } from './hooks/useLocalStorage.js';
 import { initialTasks } from './data/initialTasks.js';
+import {
+  createTask as createRemoteTask,
+  deleteTask as deleteRemoteTask,
+  fetchTasks,
+  updateTask as updateRemoteTask
+} from './services/tasksApi.js';
 import { calculateProgress, deriveStatus, getCreatedAtValue, getTodayDateString } from './utils/tasks.js';
 
 const defaultFilters = {
@@ -55,6 +61,7 @@ const secondaryViews = {
 
 export function App() {
   const [tasks, setTasks] = useLocalStorage('task-list-items-v2', initialTasks);
+  const apiOnlineRef = useRef(false);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(defaultFilters);
   const [activeView, setActiveView] = useState('overview');
@@ -80,6 +87,17 @@ export function App() {
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, []);
+
+  useEffect(() => {
+    fetchTasks()
+      .then((remoteTasks) => {
+        apiOnlineRef.current = true;
+        setTasks(remoteTasks);
+      })
+      .catch(() => {
+        apiOnlineRef.current = false;
+      });
+  }, [setTasks]);
 
   const normalizedTasks = useMemo(
     () => tasks.map((task) => ({ ...task, status: deriveStatus(task) })),
@@ -212,16 +230,25 @@ export function App() {
         if (task.id !== taskId) return task;
         const updated = updater(task);
         const status = deriveStatus(updated);
-        return {
+        const nextTask = {
           ...updated,
           status,
           completedAt: status === 'completed' ? updated.completedAt || new Date().toISOString().slice(0, 10) : null
         };
+        updateRemoteTask(nextTask)
+          .then((savedTask) => {
+            apiOnlineRef.current = true;
+            setTasks((latest) => latest.map((item) => (item.id === savedTask.id ? savedTask : item)));
+          })
+          .catch(() => {
+            apiOnlineRef.current = false;
+          });
+        return nextTask;
       })
     );
   }
 
-  function createTask(form) {
+  async function createTask(form) {
     const task = {
       id: `task-${Date.now()}`,
       ...form,
@@ -230,15 +257,28 @@ export function App() {
       expanded: true,
       completedAt: null
     };
-    setTasks((current) => [task, ...current]);
+    try {
+      const savedTask = await createRemoteTask(task);
+      apiOnlineRef.current = true;
+      setTasks((current) => [savedTask, ...current]);
+    } catch {
+      apiOnlineRef.current = false;
+      setTasks((current) => [task, ...current]);
+    }
     setActiveView((current) => (current === 'projects' ? 'projects' : 'tasks'));
     setModalOpen(false);
     setAnnouncement(`Tarea ${task.title} creada.`);
   }
 
-  function deleteTask(taskId) {
+  async function deleteTask(taskId) {
     const task = tasks.find((item) => item.id === taskId);
     if (!window.confirm(`¿Eliminar "${task.title}"?`)) return;
+    try {
+      await deleteRemoteTask(taskId);
+      apiOnlineRef.current = true;
+    } catch {
+      apiOnlineRef.current = false;
+    }
     setTasks((current) => current.filter((item) => item.id !== taskId));
     setAnnouncement(`Tarea ${task.title} eliminada.`);
   }

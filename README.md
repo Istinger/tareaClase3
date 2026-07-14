@@ -31,6 +31,13 @@ pnpm install
 pnpm dev
 ```
 
+Por defecto el frontend consume la API en `http://localhost:5000`.
+Si el backend corre en otra URL, crea `frontend/.env`:
+
+```bash
+VITE_API_URL=http://localhost:5000
+```
+
 ### Build del frontend
 
 ```bash
@@ -45,7 +52,8 @@ pnpm build
 - Creación, eliminación y marcado de tareas.
 - Subtareas con progreso calculado automáticamente.
 - Búsqueda, filtros y ordenamiento.
-- Persistencia temporal con `localStorage`.
+- Integración con el backend Flask mediante `/tasks`.
+- Fallback temporal con `localStorage` si el backend no está levantado.
 - Estado inicial vacío para que el usuario cree sus propias tareas.
 
 ## API Endpoints

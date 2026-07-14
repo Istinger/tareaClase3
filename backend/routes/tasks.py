@@ -65,9 +65,7 @@ def create_task():
     data = request.get_json(silent=True)
     if data is None:
         return jsonify({"error": "Invalid JSON", "code": 400}), 400
-    title = data.get("title")
-    description = data.get("description", "")
-    task, error = task_controller.create_task(title, description)
+    task, error = task_controller.create_task(data)
     if error:
         return jsonify({"error": error, "code": 400}), 400
     return jsonify(task), 201
@@ -105,10 +103,7 @@ def update_task(task_id):
     data = request.get_json(silent=True)
     if data is None:
         return jsonify({"error": "Invalid JSON", "code": 400}), 400
-    title = data.get("title")
-    description = data.get("description")
-    completed = data.get("completed")
-    task, error = task_controller.update_task(task_id, title, description, completed)
+    task, error = task_controller.update_task(task_id, data)
     if error:
         code = 404 if error == "Task not found" else 400
         return jsonify({"error": error, "code": code}), code

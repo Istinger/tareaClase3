@@ -9,16 +9,19 @@ def get_task(task_id):
     return task.find_by_id(task_id)
 
 
-def create_task(title, description=""):
+def create_task(data):
+    title = data.get("title") if isinstance(data, dict) else None
     if not title or not str(title).strip():
         return None, "Title is required"
-    desc = "" if description is None else str(description)
-    created = task.create(str(title).strip(), desc.strip())
+    payload = {**data, "title": str(title).strip()}
+    if payload.get("description") is None:
+        payload["description"] = ""
+    created = task.create(payload)
     return created, None
 
 
-def update_task(task_id, title=None, description=None, completed=None):
-    updated = task.update(task_id, title, description, completed)
+def update_task(task_id, data):
+    updated = task.update(task_id, data)
     if updated is None:
         return None, "Task not found"
     return updated, None
