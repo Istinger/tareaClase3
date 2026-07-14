@@ -367,6 +367,47 @@ export function App() {
     setAnnouncement('Sesión cerrada.');
   }
 
+  if (!authUser) {
+    return (
+      <main className="auth-page">
+        <section className="auth-card" aria-labelledby="login-title">
+          <div className="auth-brand">
+            <span>
+              <CheckCircle2 size={34} />
+            </span>
+            <strong>Todo</strong>
+          </div>
+          <div>
+            <h1 id="login-title">Iniciar sesión</h1>
+            <p>Entra para gestionar tus tareas, proyectos y calendario.</p>
+          </div>
+          <form onSubmit={performLogin}>
+            <label>
+              Usuario
+              <input
+                value={loginForm.username}
+                onChange={(event) => setLoginForm((current) => ({ ...current, username: event.target.value }))}
+                autoComplete="username"
+              />
+            </label>
+            <label>
+              Contraseña
+              <input
+                type="password"
+                value={loginForm.password}
+                onChange={(event) => setLoginForm((current) => ({ ...current, password: event.target.value }))}
+                autoComplete="current-password"
+              />
+            </label>
+            <p className="login-hint">Demo: admin / todo123</p>
+            <p className="form-error" aria-live="polite">{authError}</p>
+            <Button type="submit">Entrar</Button>
+          </form>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <div className={`app-shell app-shell--${settings.density}`}>
       <Sidebar
@@ -393,8 +434,7 @@ export function App() {
           }}
         />
 
-        {authUser ? (
-          showTaskWorkspace ? (
+        {showTaskWorkspace ? (
           <>
             {activeView === 'overview' ? (
               <section className="summary-grid" aria-label="Resumen de tareas">
@@ -771,7 +811,7 @@ export function App() {
               </label>
             </div>
           </section>
-          ) : (
+        ) : (
           <section className="view-placeholder" aria-labelledby="view-title">
             <ClipboardList size={38} />
             <h2 id="view-title">{secondaryViews[activeView].title}</h2>
@@ -780,39 +820,10 @@ export function App() {
               <Button onClick={() => setModalOpen(true)}>Crear tarea</Button>
             ) : null}
           </section>
-          )
-        ) : (
-          <section className="login-panel" aria-labelledby="login-title">
-            <ClipboardList size={42} />
-            <h2 id="login-title">Iniciar sesión</h2>
-            <p>Usa tu cuenta del backend para gestionar tus tareas.</p>
-            <form onSubmit={performLogin}>
-              <label>
-                Usuario
-                <input
-                  value={loginForm.username}
-                  onChange={(event) => setLoginForm((current) => ({ ...current, username: event.target.value }))}
-                  autoComplete="username"
-                />
-              </label>
-              <label>
-                Contraseña
-                <input
-                  type="password"
-                  value={loginForm.password}
-                  onChange={(event) => setLoginForm((current) => ({ ...current, password: event.target.value }))}
-                  autoComplete="current-password"
-                />
-              </label>
-              <p className="login-hint">Demo: admin / todo123</p>
-              <p className="form-error" aria-live="polite">{authError}</p>
-              <Button type="submit">Entrar</Button>
-            </form>
-          </section>
         )}
       </main>
 
-      {authUser && showTaskWorkspace ? (
+      {showTaskWorkspace ? (
         <Button className="mobile-action" onClick={() => setModalOpen(true)}>
           <Plus size={22} /> Agregar tarea
         </Button>
@@ -820,7 +831,7 @@ export function App() {
 
       <p className="sr-only" aria-live="polite">{announcement}</p>
 
-      {authUser && modalOpen ? (
+      {modalOpen ? (
         <Modal title="Nueva tarea" onClose={() => setModalOpen(false)}>
           <TaskForm
             defaultCategory={activeView === 'projects' && selectedProject ? selectedProject : settings.defaultCategory}
