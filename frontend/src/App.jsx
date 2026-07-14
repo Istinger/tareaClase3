@@ -264,7 +264,13 @@ export function App() {
     setAnnouncement(`Vista ${view} seleccionada.`);
   }
 
+  function clearSearchAndFilters() {
+    setQuery('');
+    setFilters(defaultFilters);
+  }
+
   function openTasksWith(nextFilters = defaultFilters) {
+    setQuery('');
     setFilters({ ...defaultFilters, ...nextFilters });
     setSelectedProject('');
     setActiveView('tasks');
@@ -335,7 +341,7 @@ export function App() {
               categories={categories}
               filters={filters}
               onChange={changeFilter}
-              onClear={() => setFilters(defaultFilters)}
+              onClear={clearSearchAndFilters}
               onClose={() => setFiltersOpen(false)}
             />
 
@@ -417,7 +423,7 @@ export function App() {
                       <h3>{emptyTitle}</h3>
                       <p>{emptyCopy}</p>
                       {normalizedTasks.length && hasFiltering ? (
-                        <Button variant="secondary" onClick={() => setFilters(defaultFilters)}>Limpiar filtros</Button>
+                        <Button variant="secondary" onClick={clearSearchAndFilters}>Limpiar filtros</Button>
                       ) : (
                         <Button onClick={() => setModalOpen(true)}>Crear primera tarea</Button>
                       )}
