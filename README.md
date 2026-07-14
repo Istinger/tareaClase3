@@ -1,12 +1,11 @@
-# todo-api
+# tareaClase3
 
-Web TODO: backend Flask + SQLite, frontend Astro + React + TypeScript.
+Proyecto de gestión de tareas con backend Flask + SQLite y frontend React + Vite.
 
 ## Stack
 
 - **Backend:** Python, Flask, sqlite3, Swagger (flasgger) — `backend/`
-- **Frontend:** Astro, React, TypeScript, Vite, pnpm — `frontend/`
-- **Tests:** pytest (backend), Vitest (frontend)
+- **Frontend:** React, Vite, pnpm, CSS responsive — `frontend/`
 - **API:** REST, documentada con Swagger
 
 ## Iniciar proyecto
@@ -31,6 +30,23 @@ cd frontend
 pnpm install
 pnpm dev
 ```
+
+### Build del frontend
+
+```bash
+cd frontend
+pnpm build
+```
+
+## Funcionalidades del frontend
+
+- Dashboard responsive para escritorio, tablet y móvil.
+- Navegación lateral con vistas de resumen, tareas y secciones vacías.
+- Creación, eliminación y marcado de tareas.
+- Subtareas con progreso calculado automáticamente.
+- Búsqueda, filtros y ordenamiento.
+- Persistencia temporal con `localStorage`.
+- Estado inicial vacío para que el usuario cree sus propias tareas.
 
 ## API Endpoints
 
@@ -65,48 +81,33 @@ Todos los errores retornan JSON con la misma estructura:
 
 ## Estructura del proyecto
 
-```
+```text
 tareaClase3/
 ├── backend/
-│   ├── app.py                  # Entry point Flask
-│   ├── requirements.txt        # Dependencias Python
+│   ├── app.py
+│   ├── requirements.txt
 │   ├── controllers/
-│   │   └── task_controller.py  # Logica de negocio
 │   ├── models/
-│   │   ├── db.py              # Conexion SQLite
-│   │   ├── task.py            # CRUD de tareas
-│   │   └── migrations/
 │   ├── routes/
-│   │   └── tasks.py           # Endpoints REST
 │   ├── middleware/
-│   │   └── errors.py          # Handlers de errores
 │   └── tests/
-│       └── test_tasks.py      # Tests de integracion
 └── frontend/
-    └── ...
+    ├── index.html
+    ├── package.json
+    ├── pnpm-lock.yaml
+    ├── vite.config.js
+    └── src/
 ```
-
-## Convenciones
-
-- **CamelCase** para nombres en ambos proyectos
-- Principios **SOLID** en backend
-- Cada endpoint debe tener test de integracion
-- Manejo explicito de errores en todas las capas
-- No subir archivos `.env*` al repositorio
 
 ## Comandos utiles
 
 ```bash
 # Backend
-flask run              # Iniciar servidor
-pytest -v              # Ejecutar tests
-ruff check .           # Verificar estilo del codigo
+flask run
+pytest -v
 
 # Frontend
-pnpm dev               # Iniciar servidor de desarrollo
-pnpm build             # Build para produccion
+cd frontend
+pnpm dev
+pnpm build
 ```
-
-## Aviso
-
-Este proyecto fue desarrollado con ayuda de [opencode](https://opencode.ai) con propositos educativos para aprender a utilizar herramientas de IA en el desarrollo de software.

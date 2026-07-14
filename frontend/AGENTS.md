@@ -1,28 +1,25 @@
-# Frontend — todo-api
+# Frontend — tareaClase3
 
-Astro + React + TypeScript + Vite. Gestionado con pnpm.
+React + Vite con CSS responsive. Gestionado con pnpm.
 
 ## Comandos
 
-- `pnpm dev` — servidor Astro en localhost
-- `pnpm test` — Vitest
-- `pnpm lint` — ESLint
-- `pnpm build` — Vite, produce `dist/`
+- `pnpm dev` — servidor Vite local
+- `pnpm build` — build de producción, produce `dist/`
+- `pnpm preview` — previsualizar el build generado
 
 ## Estructura esperada
 
-- `src/pages/` — rutas y páginas de Astro
-- `src/components/` — componentes React (*.tsx)
-- `src/lib/` — utilidades y tipos compartidos
-  - `api.ts` — llamadas al backend encapsuladas
-  - `types.ts` — interfaces de todas las respuestas API
+- `src/App.jsx` — estado principal y composición de vistas
+- `src/components/` — componentes React reutilizables
+- `src/data/` — datos iniciales
+- `src/hooks/` — hooks compartidos
 - `src/styles/` — estilos globales
-- `tests/` — tests con Vitest (unitarios para componentes, integración para páginas)
+- `src/utils/` — utilidades de tareas
 
 ## Convenciones específicas
 
-- Componentes React en `.tsx`, nombres en PascalCase
-- Llamadas a la API solo a través de `src/lib/api.ts`
-- Tipos de respuesta API definidos en `src/lib/types.ts`
-- No usar `any` sin justificar con comentario
-- Tests unitarios para componentes; tests de integración para páginas completas
+- Componentes React en `.jsx`, nombres en PascalCase
+- Mantener variables visuales centralizadas en `src/styles/global.css`
+- No iniciar datos mock por defecto; la lista arranca vacía
+- No subir `node_modules/` ni `dist/`
